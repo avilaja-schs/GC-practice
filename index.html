@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meniscus Lab — Reading Graduated Cylinders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#15242e;
+    --ink-soft:#5a6b76;
+    --paper:#e6ecee;
+    --card:#fbfcfc;
+    --rule:#c3cfd4;
+    --water:#3f93a8;
+    --water-fill:rgba(63,147,168,.28);
+    --right:#1f6b4f;
+    --wrong:#a83a30;
+    --glass:#f4f8f9;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--rule) 1px, transparent 1px),
+      linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+    background-size:26px 26px;
+    background-position:-1px -1px;
+    color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.5;
+    padding:22px 18px 60px;
+  }
+  .sheet{max-width:1080px;margin:0 auto}
+
+  /* ---- header strip ---- */
+  header{
+    background:var(--ink);color:#eef4f5;
+    border-radius:3px;
+    padding:16px 20px;
+    display:flex;flex-wrap:wrap;gap:14px 26px;align-items:baseline;
+  }
+  h1{
+    font-family:Archivo,sans-serif;font-weight:800;
+    font-size:clamp(20px,3.4vw,30px);
+    letter-spacing:-.02em;margin:0;line-height:1.05;
+  }
+  .tagline{font-size:13px;color:#9fb6bd;margin:2px 0 0}
+  .readout{margin-left:auto;display:flex;gap:22px}
+  .readout div{text-align:right}
+  .readout .k{
+    font-family:Archivo,sans-serif;font-size:10px;font-weight:600;
+    letter-spacing:.14em;text-transform:uppercase;color:#7d99a1;
+  }
+  .readout .v{font-family:"IBM Plex Mono",monospace;font-size:22px;font-weight:600}
+
+  .howto{
+    font-size:14px;color:var(--ink-soft);
+    border-left:3px solid var(--water);
+    padding:8px 0 8px 12px;margin:18px 0 22px;
+  }
+  .howto b{color:var(--ink);font-weight:600}
+
+  /* ---- cards ---- */
+  .bank{display:grid;grid-template-columns:repeat(auto-fit,minmax(258px,1fr));gap:16px}
+  .card{
+    background:var(--card);border:1px solid var(--rule);border-radius:3px;
+    padding:14px;display:flex;flex-direction:column;gap:12px;
+  }
+  .tag{
+    font-family:Archivo,sans-serif;font-size:11px;font-weight:600;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .verdict{font-family:"IBM Plex Mono",monospace;letter-spacing:0;font-size:12px}
+  .verdict.ok{color:var(--right)}
+  .verdict.no{color:var(--wrong)}
+
+  /* signature: the loupe / optical crop viewport */
+  .loupe{
+    position:relative;background:var(--glass);
+    border:1px solid var(--ink);border-radius:14px;overflow:hidden;
+    box-shadow:inset 0 0 0 4px var(--card), inset 0 6px 14px -8px rgba(21,36,46,.5);
+  }
+  .loupe svg{display:block;width:100%;height:auto}
+  .loupe::after{ /* crop marks: the cylinder keeps going */
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:
+      linear-gradient(to bottom, rgba(251,252,252,.92), rgba(251,252,252,0) 9%),
+      linear-gradient(to top, rgba(251,252,252,.92), rgba(251,252,252,0) 9%);
+  }
+
+  .fields{display:flex;flex-direction:column;gap:8px}
+  .row{display:flex;align-items:center;gap:8px;font-size:14px}
+  .row label{flex:0 0 84px;color:var(--ink-soft)}
+  input[type=text]{
+    flex:1;min-width:0;width:100%;
+    font-family:"IBM Plex Mono",monospace;font-size:16px;color:var(--ink);
+    background:transparent;border:0;border-bottom:2px solid var(--rule);
+    padding:4px 2px;text-align:right;
+  }
+  input[type=text]:focus{outline:none;border-bottom-color:var(--water);background:#eff7f9}
+  input.ok{border-bottom-color:var(--right)}
+  input.no{border-bottom-color:var(--wrong)}
+  .unit{font-family:"IBM Plex Mono",monospace;font-size:14px;color:var(--ink-soft)}
+  .answer{
+    font-family:"IBM Plex Mono",monospace;font-size:13px;
+    color:var(--ink);border-top:1px dashed var(--rule);padding-top:8px;min-height:0;
+  }
+  .answer:empty{display:none}
+
+  /* ---- controls ---- */
+  .controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center}
+  button{
+    font-family:Archivo,sans-serif;font-weight:600;font-size:13px;
+    letter-spacing:.08em;text-transform:uppercase;
+    padding:11px 18px;border-radius:2px;cursor:pointer;
+    border:1px solid var(--ink);transition:transform .08s ease;
+  }
+  button:active{transform:translateY(1px)}
+  button:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+  .primary{background:var(--ink);color:#fff}
+  .ghost{background:transparent;color:var(--ink)}
+  .note{font-size:13px;color:var(--ink-soft);margin-left:auto}
+  @media (prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <header>
+    <div>
+      <h1>Meniscus Lab</h1>
+      <p class="tagline">Read the volume. Name the increment.</p>
+    </div>
+    <div class="readout">
+      <div><div class="k">Correct</div><div class="v" id="scoreRight">0</div></div>
+      <div><div class="k">Graded</div><div class="v" id="scoreTotal">0</div></div>
+      <div><div class="k">Set</div><div class="v" id="setNum">1</div></div>
+    </div>
+  </header>
+
+  <p class="howto">
+    Each window is a close-up of a different cylinder — you can't see the whole thing, just the liquid surface.
+    Read the <b>bottom of the meniscus</b>, and use the numbered marks to work out the <b>increment</b>
+    (the volume of one small division). Volumes may land on a mark or halfway between two.
+  </p>
+
+  <div class="bank" id="bank"></div>
+
+  <div class="controls">
+    <button class="primary" id="check">Check answers</button>
+    <button class="ghost" id="next">New set</button>
+    <span class="note">Enter checks · Esc clears</span>
+  </div>
+</div>
+
+<script>
+/* ---------- cylinder catalog: capacity, smallest division, spacing of numbered marks ---------- */
+const CYLINDERS = [
+  {cap:5,    inc:0.1, lab:1  },
+  {cap:10,   inc:0.1, lab:1  },
+  {cap:10,   inc:0.2, lab:1  },
+  {cap:20,   inc:0.2, lab:2  },
+  {cap:25,   inc:0.5, lab:5  },
+  {cap:50,   inc:0.5, lab:5  },
+  {cap:50,   inc:1,   lab:5  },
+  {cap:100,  inc:1,   lab:10 },
+  {cap:250,  inc:2,   lab:20 },
+  {cap:500,  inc:5,   lab:50 },
+  {cap:1000, inc:10,  lab:100}
+];
+
+/* ---------- helpers ---------- */
+const round4 = v => Math.round(v * 1e4) / 1e4;
+const fmt = v => String(round4(v));
+const isMult = (v, step) => Math.abs(v / step - Math.round(v / step)) < 1e-6;
+
+function parseNum(s){
+  const t = String(s).toLowerCase().replace(/m\s*l|,|\s/g, '');
+  if (t === '' || !/^-?\.?\d/.test(t)) return null;
+  const n = parseFloat(t);
+  return isFinite(n) ? n : null;
+}
+
+/* ---------- problem generation ---------- */
+function makeProblem(){
+  const c = CYLINDERS[Math.floor(Math.random() * CYLINDERS.length)];
+  const win = 2 * c.lab;                       // visible span, always shows 2+ numbered marks
+  const lo0 = win * 0.25, hi0 = c.cap - win * 0.25;
+  const half = Math.random() < 0.4;            // 40% land between two marks
+  let ticks = Math.round((lo0 + Math.random() * (hi0 - lo0)) / c.inc);
+  let value = round4((ticks + (half ? 0.5 : 0)) * c.inc);
+  value = Math.min(Math.max(value, lo0), hi0);
+
+  let lo = value - win * (0.35 + Math.random() * 0.3);
+  lo = Math.min(Math.max(lo, 0), c.cap - win);
+  return {c, value, lo, hi: lo + win};
+}
+
+function threeProblems(){
+  const out = [];
+  while (out.length < 3){
+    const p = makeProblem();
+    if (out.some(q => q.c === p.c)) continue;  // three different cylinders
+    out.push(p);
+  }
+  return out;
+}
+
+/* ---------- drawing ---------- */
+const W = 220, H = 300, TOP = 12, BOT = 288, XL = 52, XR = 168;
+
+function draw(p, revealAt){
+  const {c, value, lo, hi} = p;
+  const y = v => BOT - (v - lo) / (hi - lo) * (BOT - TOP);
+  const s = [];
+
+  s.push(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Close-up of a graduated cylinder">`);
+  // glass body
+  s.push(`<rect x="${XL}" y="0" width="${XR-XL}" height="${H}" fill="#fff"/>`);
+  // water
+  const yv = y(value);
+  s.push(`<path d="M${XL},${H} L${XL},${yv-8} Q${(XL+XR)/2},${yv+8} ${XR},${yv-8} L${XR},${H} Z"
+           fill="var(--water-fill)"/>`);
+  s.push(`<path d="M${XL},${yv-8} Q${(XL+XR)/2},${yv+8} ${XR},${yv-8}"
+           fill="none" stroke="var(--water)" stroke-width="2.2"/>`);
+  // walls
+  s.push(`<line x1="${XL}" y1="0" x2="${XL}" y2="${H}" stroke="var(--ink)" stroke-width="2"/>`);
+  s.push(`<line x1="${XR}" y1="0" x2="${XR}" y2="${H}" stroke="var(--ink)" stroke-width="2"/>`);
+  s.push(`<line x1="${XL+7}" y1="0" x2="${XL+7}" y2="${H}" stroke="#fff" stroke-width="3" opacity=".85"/>`);
+
+  // graduations
+  const first = Math.ceil(lo / c.inc - 1e-6), last = Math.floor(hi / c.inc + 1e-6);
+  for (let i = first; i <= last; i++){
+    const v = round4(i * c.inc), ty = y(v);
+    if (ty < TOP - 2 || ty > BOT + 2) continue;
+    const major = isMult(v, c.lab);
+    const mid = !major && isMult(v, c.lab / 2);
+    const len = major ? 40 : mid ? 24 : 15;
+    s.push(`<line x1="${XL}" y1="${ty}" x2="${XL+len}" y2="${ty}"
+             stroke="var(--ink)" stroke-width="${major ? 2 : 1.2}"/>`);
+    if (major){
+      s.push(`<text x="${XL+46}" y="${ty+4.5}" font-family="IBM Plex Mono, monospace"
+               font-size="16" font-weight="600" fill="var(--ink)">${fmt(v)}</text>`);
+    }
+  }
+
+  if (revealAt != null){
+    const ry = y(revealAt);
+    s.push(`<line x1="${XL-10}" y1="${ry}" x2="${XR+10}" y2="${ry}"
+             stroke="var(--wrong)" stroke-width="1.6" stroke-dasharray="5 4"/>`);
+  }
+  s.push('</svg>');
+  return s.join('');
+}
+
+/* ---------- state + render ---------- */
+const bank = document.getElementById('bank');
+let problems = [], graded = false, setNum = 1, right = 0, total = 0;
+
+function render(){
+  bank.innerHTML = problems.map((p, i) => `
+    <div class="card">
+      <div class="tag"><span>Cylinder ${'ABC'[i]}</span><span class="verdict" id="v${i}"></span></div>
+      <div class="loupe" id="fig${i}">${draw(p, null)}</div>
+      <div class="fields">
+        <div class="row">
+          <label for="vol${i}">Volume</label>
+          <input type="text" id="vol${i}" inputmode="decimal" autocomplete="off" aria-label="Volume for cylinder ${'ABC'[i]}">
+          <span class="unit">mL</span>
+        </div>
+        <div class="row">
+          <label for="inc${i}">Increment</label>
+          <input type="text" id="inc${i}" inputmode="decimal" autocomplete="off" aria-label="Increment for cylinder ${'ABC'[i]}">
+          <span class="unit">mL</span>
+        </div>
+      </div>
+      <div class="answer" id="a${i}"></div>
+    </div>`).join('');
+}
+
+function newSet(){
+  problems = threeProblems();
+  graded = false;
+  render();
+  document.getElementById('setNum').textContent = setNum;
+  const f = document.getElementById('vol0');
+  if (f) f.focus();
+}
+
+function check(){
+  if (graded) return;
+  graded = true;
+  problems.forEach((p, i) => {
+    const vIn = document.getElementById('vol' + i), iIn = document.getElementById('inc' + i);
+    const gv = parseNum(vIn.value), gi = parseNum(iIn.value);
+    const okV = gv != null && Math.abs(gv - p.value) <= p.c.inc / 4;
+    const okI = gi != null && Math.abs(gi - p.c.inc) < 1e-9;
+
+    vIn.classList.add(okV ? 'ok' : 'no');
+    iIn.classList.add(okI ? 'ok' : 'no');
+    const verdict = document.getElementById('v' + i);
+    verdict.className = 'verdict ' + (okV && okI ? 'ok' : 'no');
+    verdict.textContent = okV && okI ? 'both correct' : okV || okI ? 'one off' : 'not yet';
+
+    document.getElementById('a' + i).innerHTML =
+      `Volume <b>${fmt(p.value)} mL</b> &nbsp;·&nbsp; increment <b>${fmt(p.c.inc)} mL</b><br>` +
+      `<span style="color:var(--ink-soft)">${fmt(p.c.cap)} mL cylinder — dashed line marks the true reading</span>`;
+    document.getElementById('fig' + i).innerHTML = draw(p, p.value);
+
+    total++;
+    if (okV && okI) right++;
+  });
+  document.getElementById('scoreRight').textContent = right;
+  document.getElementById('scoreTotal').textContent = total;
+}
+
+document.getElementById('check').addEventListener('click', check);
+document.getElementById('next').addEventListener('click', () => { setNum++; newSet(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter'){ graded ? (setNum++, newSet()) : check(); }
+  if (e.key === 'Escape' && !graded) document.querySelectorAll('input').forEach(el => el.value = '');
+});
+
+newSet();
+</script>
+</body>
+</html>
