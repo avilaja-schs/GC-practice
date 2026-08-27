@@ -18,7 +18,6 @@
     --water-fill:rgba(63,147,168,.28);
     --right:#1f6b4f;
     --wrong:#a83a30;
-    --glass:#f4f8f9;
   }
   *{box-sizing:border-box}
   html,body{margin:0}
@@ -68,9 +67,17 @@
   /* ---- cards ---- */
   .bank{display:grid;grid-template-columns:repeat(auto-fit,minmax(258px,1fr));gap:16px}
   .card{
-    background:var(--card);border:1px solid var(--rule);border-radius:3px;
+    --tint:var(--card);          /* whole-card wash, sits BEHIND the cylinder */
+    --fade:251,252,252;          /* must match --tint for the crop fade */
+    --edge:var(--rule);
+    background:var(--tint);
+    border:1px solid var(--edge);border-radius:3px;
     padding:14px;display:flex;flex-direction:column;gap:12px;
+    transition:background-color .25s ease, border-color .25s ease;
   }
+  .card.ok{--tint:#d8efe2; --fade:216,239,226; --edge:var(--right)}
+  .card.no{--tint:#f9dbd6; --fade:249,219,214; --edge:var(--wrong)}
+
   .tag{
     font-family:Archivo,sans-serif;font-size:11px;font-weight:600;
     letter-spacing:.16em;text-transform:uppercase;color:var(--ink-soft);
@@ -80,18 +87,18 @@
   .verdict.ok{color:var(--right)}
   .verdict.no{color:var(--wrong)}
 
-  /* signature: the loupe / optical crop viewport */
+  /* the loupe / optical crop viewport — transparent so the card wash reads through */
   .loupe{
-    position:relative;background:var(--glass);
+    position:relative;background:transparent;
     border:1px solid var(--ink);border-radius:14px;overflow:hidden;
-    box-shadow:inset 0 0 0 4px var(--card), inset 0 6px 14px -8px rgba(21,36,46,.5);
+    box-shadow:inset 0 0 0 4px var(--tint), inset 0 6px 14px -8px rgba(21,36,46,.35);
   }
   .loupe svg{display:block;width:100%;height:auto}
   .loupe::after{ /* crop marks: the cylinder keeps going */
     content:"";position:absolute;inset:0;pointer-events:none;
     background:
-      linear-gradient(to bottom, rgba(251,252,252,.92), rgba(251,252,252,0) 9%),
-      linear-gradient(to top, rgba(251,252,252,.92), rgba(251,252,252,0) 9%);
+      linear-gradient(to bottom, rgba(var(--fade),.92), rgba(var(--fade),0) 9%),
+      linear-gradient(to top, rgba(var(--fade),.92), rgba(var(--fade),0) 9%);
   }
 
   .fields{display:flex;flex-direction:column;gap:8px}
@@ -103,15 +110,16 @@
     background:transparent;border:0;border-bottom:2px solid var(--rule);
     padding:4px 2px;text-align:right;
   }
-  input[type=text]:focus{outline:none;border-bottom-color:var(--water);background:#eff7f9}
+  input[type=text]:focus{outline:none;border-bottom-color:var(--water);background:rgba(255,255,255,.55)}
   input.ok{border-bottom-color:var(--right)}
   input.no{border-bottom-color:var(--wrong)}
   .unit{font-family:"IBM Plex Mono",monospace;font-size:14px;color:var(--ink-soft)}
   .answer{
     font-family:"IBM Plex Mono",monospace;font-size:13px;
-    color:var(--ink);border-top:1px dashed var(--rule);padding-top:8px;min-height:0;
+    color:var(--ink);border-top:1px dashed var(--ink-soft);padding-top:8px;
   }
   .answer:empty{display:none}
+  .answer .hint{font-size:11px;color:var(--ink-soft);display:block;margin-top:3px}
 
   /* ---- controls ---- */
   .controls{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;align-items:center}
@@ -126,7 +134,7 @@
   .primary{background:var(--ink);color:#fff}
   .ghost{background:transparent;color:var(--ink)}
   .note{font-size:13px;color:var(--ink-soft);margin-left:auto}
-  @media (prefers-reduced-motion:reduce){button{transition:none}}
+  @media (prefers-reduced-motion:reduce){button,.card{transition:none}}
 </style>
 </head>
 <body>
@@ -193,7 +201,6 @@ function makeProblem(){
   const win = 2 * c.lab;                       // visible span, always shows 2+ numbered marks
   const lo0 = win * 0.25, hi0 = c.cap - win * 0.25;
 
-  // pick a whole number of divisions inside the usable range -> lands exactly on a tick
   const firstTick = Math.ceil(lo0 / c.inc - 1e-6);
   const lastTick  = Math.floor(hi0 / c.inc + 1e-6);
   const ticks = firstTick + Math.floor(Math.random() * (lastTick - firstTick + 1));
@@ -223,8 +230,8 @@ function draw(p, revealAt){
   const s = [];
 
   s.push(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Close-up of a graduated cylinder">`);
-  // glass body
-  s.push(`<rect x="${XL}" y="0" width="${XR-XL}" height="${H}" fill="#fff"/>`);
+  // glass body — translucent so the card wash shows through instead of being covered
+  s.push(`<rect x="${XL}" y="0" width="${XR-XL}" height="${H}" fill="#ffffff" fill-opacity=".5"/>`);
   // water
   const yv = y(value);
   s.push(`<path d="M${XL},${H} L${XL},${yv-8} Q${(XL+XR)/2},${yv+8} ${XR},${yv-8} L${XR},${H} Z"
@@ -234,7 +241,7 @@ function draw(p, revealAt){
   // walls
   s.push(`<line x1="${XL}" y1="0" x2="${XL}" y2="${H}" stroke="var(--ink)" stroke-width="2"/>`);
   s.push(`<line x1="${XR}" y1="0" x2="${XR}" y2="${H}" stroke="var(--ink)" stroke-width="2"/>`);
-  s.push(`<line x1="${XL+7}" y1="0" x2="${XL+7}" y2="${H}" stroke="#fff" stroke-width="3" opacity=".85"/>`);
+  s.push(`<line x1="${XL+7}" y1="0" x2="${XL+7}" y2="${H}" stroke="#fff" stroke-width="3" opacity=".8"/>`);
 
   // graduations
   const first = Math.ceil(lo / c.inc - 1e-6), last = Math.floor(hi / c.inc + 1e-6);
@@ -249,6 +256,13 @@ function draw(p, revealAt){
     if (major){
       s.push(`<text x="${XL+46}" y="${ty+4.5}" font-family="IBM Plex Mono, monospace"
                font-size="16" font-weight="600" fill="var(--ink)">${fmt(v)}</text>`);
+    }
+    // after grading: fill in every unnumbered mark in tiny type, so the count is visible
+    if (revealAt != null && !major){
+      const isAns = Math.abs(v - revealAt) < 1e-6;
+      s.push(`<text x="${XL+29}" y="${ty+2.7}" font-family="IBM Plex Mono, monospace"
+               font-size="7" font-weight="${isAns ? 600 : 400}"
+               fill="${isAns ? 'var(--wrong)' : 'var(--ink-soft)'}">${fmt(v)}</text>`);
     }
   }
 
@@ -267,7 +281,7 @@ let problems = [], graded = false, setNum = 1, right = 0, total = 0;
 
 function render(){
   bank.innerHTML = problems.map((p, i) => `
-    <div class="card">
+    <div class="card" id="card${i}">
       <div class="tag"><span>Cylinder ${'ABC'[i]}</span><span class="verdict" id="v${i}"></span></div>
       <div class="loupe" id="fig${i}">${draw(p, null)}</div>
       <div class="fields">
@@ -303,20 +317,23 @@ function check(){
     const gv = parseNum(vIn.value), gi = parseNum(iIn.value);
     const okV = gv != null && Math.abs(gv - p.value) <= p.c.inc / 4;
     const okI = gi != null && Math.abs(gi - p.c.inc) < 1e-9;
+    const both = okV && okI;
 
+    document.getElementById('card' + i).classList.add(both ? 'ok' : 'no');
     vIn.classList.add(okV ? 'ok' : 'no');
     iIn.classList.add(okI ? 'ok' : 'no');
+
     const verdict = document.getElementById('v' + i);
-    verdict.className = 'verdict ' + (okV && okI ? 'ok' : 'no');
-    verdict.textContent = okV && okI ? 'both correct' : okV || okI ? 'one off' : 'not yet';
+    verdict.className = 'verdict ' + (both ? 'ok' : 'no');
+    verdict.textContent = both ? 'both correct' : okV || okI ? 'one off' : 'not yet';
 
     document.getElementById('a' + i).innerHTML =
-      `Volume <b>${fmt(p.value)} mL</b> &nbsp;·&nbsp; increment <b>${fmt(p.c.inc)} mL</b><br>` +
-      `<span style="color:var(--ink-soft)">${fmt(p.c.cap)} mL cylinder — dashed line marks the true reading</span>`;
+      `Volume <b>${fmt(p.value)} mL</b> &nbsp;·&nbsp; increment <b>${fmt(p.c.inc)} mL</b>` +
+      `<span class="hint">${fmt(p.c.cap)} mL cylinder. Small numbers show every mark — count up from the labeled one.</span>`;
     document.getElementById('fig' + i).innerHTML = draw(p, p.value);
 
     total++;
-    if (okV && okI) right++;
+    if (both) right++;
   });
   document.getElementById('scoreRight').textContent = right;
   document.getElementById('scoreTotal').textContent = total;
