@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meniscus Lab — Reading Graduated Cylinders</title>
+<title>Graduated Cylinder — Reading Graduated Cylinders</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -134,7 +134,7 @@
 
   <header>
     <div>
-      <h1>Meniscus Lab</h1>
+      <h1>Graduated Cylinder Lab</h1>
       <p class="tagline">Read the volume. Name the increment.</p>
     </div>
     <div class="readout">
@@ -147,7 +147,7 @@
   <p class="howto">
     Each window is a close-up of a different cylinder — you can't see the whole thing, just the liquid surface.
     Read the <b>bottom of the meniscus</b>, and use the numbered marks to work out the <b>increment</b>
-    (the volume of one small division). Volumes may land on a mark or halfway between two.
+    (the volume of one small division). Every reading lands exactly on a mark.
   </p>
 
   <div class="bank" id="bank"></div>
@@ -187,15 +187,17 @@ function parseNum(s){
   return isFinite(n) ? n : null;
 }
 
-/* ---------- problem generation ---------- */
+/* ---------- problem generation: meniscus always sits on a graduation line ---------- */
 function makeProblem(){
   const c = CYLINDERS[Math.floor(Math.random() * CYLINDERS.length)];
   const win = 2 * c.lab;                       // visible span, always shows 2+ numbered marks
   const lo0 = win * 0.25, hi0 = c.cap - win * 0.25;
-  const half = Math.random() < 0.4;            // 40% land between two marks
-  let ticks = Math.round((lo0 + Math.random() * (hi0 - lo0)) / c.inc);
-  let value = round4((ticks + (half ? 0.5 : 0)) * c.inc);
-  value = Math.min(Math.max(value, lo0), hi0);
+
+  // pick a whole number of divisions inside the usable range -> lands exactly on a tick
+  const firstTick = Math.ceil(lo0 / c.inc - 1e-6);
+  const lastTick  = Math.floor(hi0 / c.inc + 1e-6);
+  const ticks = firstTick + Math.floor(Math.random() * (lastTick - firstTick + 1));
+  const value = round4(ticks * c.inc);
 
   let lo = value - win * (0.35 + Math.random() * 0.3);
   lo = Math.min(Math.max(lo, 0), c.cap - win);
